@@ -1,0 +1,50 @@
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local KPMData = DataStoreService:GetDataStore("KPM_Points_V1")
+
+Players.PlayerAdded:Connect(function(player)
+	local leaderstats = Instance.new("Folder")
+	leaderstats.Name = "leaderstats"
+	leaderstats.Parent = player
+
+	local kpmPoints = Instance.new("IntValue")
+	kpmPoints.Name = "KPM"
+	kpmPoints.Value = 0
+	kpmPoints.Parent = leaderstats
+
+	local success, savedValue = pcall(function()
+		return KPMData:GetAsync("Player_" .. player.UserId)
+	end)
+
+	if success and typeof(savedValue) == "number" then
+		kpmPoints.Value = savedValue
+	end
+
+	-- زيادة نقاط KPM كل 5 ثواني كمثال (تقدر تغيرها أو تربطها بمهام)
+	task.spawn(function()
+		while player.Parent do
+			task.wait(5)
+			if player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("KPM") then
+				player.leaderstats.KPM.Value += 10
+			end
+		end
+	end)
+end)
+
+local function savePlayerData(player)
+	local leaderstats = player:FindFirstChild("leaderstats")
+	local kpmPoints = leaderstats and leaderstats:FindFirstChild("KPM")
+	if kpmPoints then
+		pcall(function()
+			KPMData:SetAsync("Player_" .. player.UserId, kpmPoints.Value)
+		end)
+	end
+end
+
+Players.PlayerRemoving:Connect(savePlayerData)
+
+game:BindToClose(function()
+	for _, player in ipairs(Players:GetPlayers()) do
+		savePlayerData(player)
+	end
+end)
